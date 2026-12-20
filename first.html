@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>TITAN // Bhargav</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --black:#000000;
+    --green:#39FF14;
+    --green-dim:#1c8a0c;
+    --green-glow: rgba(57,255,20,0.55);
+    --white:#f2f2f2;
+    --grey:#5a5f57;
+    --grey-dim:#33362f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%; overscroll-behavior:none;}
+  body{
+    background:var(--black);
+    color:var(--white);
+    font-family:'JetBrains Mono','Fira Code',monospace;
+  }
+
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(255,255,255,0.015) 0px,
+      rgba(255,255,255,0.015) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+    z-index:50;
+  }
+
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    height:100dvh;
+    width:100%;
+  }
+
+  #nav{
+    flex:0 0 auto;
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+    padding:clamp(10px,2vw,14px) clamp(14px,3vw,20px);
+    border-bottom:1px solid var(--grey-dim);
+    background:rgba(0,0,0,0.92);
+    z-index:20;
+    opacity:0;
+    transition:opacity 0.6s ease;
+  }
+  #nav.visible{opacity:1;}
+  #nav .logo{
+    color:var(--green);
+    font-weight:700;
+    letter-spacing:2px;
+    font-size:clamp(11px,2.4vw,13px);
+    text-shadow:0 0 8px var(--green-glow);
+    white-space:nowrap;
+  }
+  #nav .missions{
+    display:flex; gap:clamp(10px,2.4vw,18px);
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+  #nav .mission-link{
+    background:none; border:none;
+    font-family:inherit;
+    font-size:clamp(10px,2vw,11px);
+    letter-spacing:1px;
+    color:var(--grey);
+    cursor:pointer;
+    padding:4px 2px;
+    position:relative;
+    transition:color 0.25s ease;
+    white-space:nowrap;
+  }
+  #nav .mission-link:hover{ color:var(--white); }
+  #nav .mission-link:disabled{
+    opacity:0.3;
+    cursor:not-allowed;
+    pointer-events:none;
+  }
+  #nav .mission-link.active{
+    color:var(--green);
+    text-shadow:0 0 8px var(--green-glow);
+  }
+  #nav .mission-link.active::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-6px;
+    height:1px; background:var(--green);
+    box-shadow:0 0 6px var(--green-glow);
+  }
+  #nav .mission-link.done{ color:var(--green-dim); }
+  #nav .mission-link.ready{
+    color:var(--green);
+    animation:navPulse 1.3s ease-in-out infinite;
+  }
+  @keyframes navPulse{
+    0%,100%{ text-shadow:0 0 4px var(--green-glow); }
+    50%{ text-shadow:0 0 12px var(--green-glow), 0 0 20px var(--green-glow); }
+  }
+
+  #terminal-wrap{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    z-index:10;
+  }
+  #terminal{
+    max-width:720px;
+    margin:0 auto;
+    padding:clamp(16px,4vw,24px) clamp(14px,4vw,20px) 40px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+
+  .boot-line{
+    color:var(--green);
+    font-size:clamp(12px,2.6vw,13px);
+    line-height:1.6;
+    opacity:0.9;
+  }
+
+  .mission-marker{
+    color:var(--green);
+    font-size:11px;
+    letter-spacing:2px;
+    text-align:center;
+    margin:22px 0 4px;
+    opacity:0.75;
+    border-top:1px solid var(--grey-dim);
+    padding-top:14px;
+  }
+
+  .msg-titan{
+    align-self:flex-start;
+    max-width:90%;
+    border:1px solid var(--green);
+    border-radius:2px;
+    padding:10px 14px;
+    box-shadow:0 0 10px rgba(57,255,20,0.08) inset;
+    word-break:break-word;
+  }
+  .msg-titan .who{
+    color:var(--green);
+    font-size:10px;
+    letter-spacing:2px;
+    opacity:0.8;
+    margin-bottom:6px;
+  }
+  .msg-titan .line{
+    color:var(--green);
+    font-size:clamp(13px,2.8vw,14px);
+    line-height:1.6;
+    min-height:1.6em;
+  }
+  .msg-titan .line .hl{
+    color:var(--white);
+    font-weight:600;
+  }
+
+  .type-cursor{
+    display:inline-block;
+    width:7px; height:1em;
+    background:var(--green);
+    box-shadow:0 0 6px var(--green-glow);
+    vertical-align:text-bottom;
+    margin-left:1px;
+    animation:blink 0.9s steps(1) infinite;
+  }
+
+  .msg-user{
+    align-self:flex-end;
+    max-width:90%;
+    text-align:right;
+    word-break:break-word;
+  }
+  .msg-user .who{
+    color:var(--grey);
+    font-size:10px;
+    letter-spacing:2px;
+    margin-bottom:4px;
+  }
+  .msg-user .line{
+    color:var(--white);
+    font-size:clamp(13px,2.8vw,14px);
+  }
+  .msg-user .line::before{ content:"> "; color:var(--grey); }
+
+  @keyframes fadeUp{
+    from{ opacity:0; transform:translateY(6px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .fade-in{ animation:fadeUp 0.35s ease both; }
+
+  #input-row{
+    flex:0 0 auto;
+    border-top:1px solid var(--grey-dim);
+    background:rgba(0,0,0,0.95);
+    padding:clamp(10px,2.4vw,14px) clamp(14px,3vw,20px);
+    display:none;
+    align-items:center;
+    gap:8px;
+    z-index:20;
+  }
+  #input-row.visible{ display:flex; }
+  #input-row .prompt{ color:var(--green); font-size:14px; }
+  #terminal-input{
+    flex:1;
+    min-width:0;
+    background:none;
+    border:none;
+    outline:none;
+    color:var(--white);
+    font-family:inherit;
+    font-size:16px;
+    caret-color:var(--green);
+  }
+  #cursor{
+    display:inline-block;
+    width:8px; height:16px;
+    background:var(--green);
+    box-shadow:0 0 6px var(--green-glow);
+    animation:blink 1s steps(1) infinite;
+    flex:0 0 auto;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  #status-line{
+    flex:0 0 auto;
+    padding:clamp(10px,2.4vw,14px) clamp(14px,3vw,20px);
+    color:var(--grey);
+    font-size:11px;
+    letter-spacing:1px;
+    background:rgba(0,0,0,0.95);
+    border-top:1px solid var(--grey-dim);
+    display:none;
+  }
+  #status-line.visible{ display:block; }
+
+  #terminal-wrap::-webkit-scrollbar{ width:6px; }
+  #terminal-wrap::-webkit-scrollbar-thumb{ background:var(--grey-dim); }
+
+  @media (max-width:600px){
+    #nav{ justify-content:flex-start; }
+    #nav .missions{ justify-content:flex-start; width:100%; }
+    .msg-titan, .msg-user{ max-width:98%; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <nav id="nav">
+    <div class="logo">TITAN // Personal AI Assistant</div>
+    <div class="missions" id="missions"></div>
+  </nav>
+
+  <div id="terminal-wrap">
+    <div id="terminal"></div>
+  </div>
+
+  <div id="input-row">
+    <span class="prompt">&gt;</span>
+    <input id="terminal-input" type="text" autocomplete="off" spellcheck="false">
+    <span id="cursor"></span>
+  </div>
+
+  <div id="status-line"><span id="cursor2" style="display:inline-block;width:7px;height:12px;background:#39FF14;box-shadow:0 0 6px rgba(57,255,20,0.55);animation:blink 1s steps(1) infinite;vertical-align:middle;margin-right:6px;"></span><span id="status-text">standing by...</span></div>
+</div>
+
+<script>
+/* ============================================================
+   TITAN — terminal chat portfolio engine
+   No backend. All state lives in memory for this session
+   except the crash flag (sessionStorage, scoped to this tab).
+   Wrap any word/phrase in ==double equals== to render it white.
+   ============================================================ */
+
+const state = {
+  visitorName: "Visitor",
+  epoch: 0,
+  currentMission: null,
+  missionState: {
+    about:   { index: 0, started:false },
+    journey: { index: 0, started:false },
+    skills:  { index: 0, started:false },
+    work:    { index: 0, started:false },
+    contact: { index: 0, started:false }
+  },
+  unlocked: {
+    about: true, work:false, journey:false, skills:false, contact:false
+  }
+};
+
+/* ---------- CONTENT ---------- */
+const MISSIONS = {
+  about: { label:"ABOUT", marker:null, messages:[
+    { lines:["Hi 👋 I'm Titan. Bhargav built me.","He builds RL systems for open-weight models —","verifiable rewards, agent harnesses,","and the infrastructure around them.","","May I know your name?"] },
+    { type:'input', placeholder:'type your name...', storeAs:'name' },
+    { lines:["Hi =={name}== 👋","Good, now we can talk properly.","Shall I show you what he has built first?","Tap ==WORK== above — it is ready."], beep:true }
+  ]},
+  work: { label:"WORK", marker:"WORK", messages:[
+    { lines:["Let us start with the proof, {name}.","","==Project 01 — Linux CLI RLVR Sandbox==","A model learns to repair broken Linux environments.","Stateful bash in Docker-isolated containers.","Verified against live system state, not text matching.","Recovery: ==20% → 46.7%== on 15 tasks.","github.com/Bhargav-Arjun/linux-cli-rlvr-sandbox"] },
+    { lines:["==Project 02 — Repo RLVR Sandbox==","Multi-file bug fixing, verified by tests.","==26.7% → 46.7%== on 15 tasks.","github.com/Bhargav-Arjun/repo-rlvr-sandbox"] },
+    { lines:["==Project 03 — ResQ==","A safety device, built for the real world.","Not everything he builds lives on a screen."] },
+    { lines:["==Project 04 — Titan==","That is me. 😄","But this portfolio is only a small part of me.","I am his ==personal AI assistant==,","currently being developed as a","==desktop assistant==, with many more","features still being built."] },
+    { lines:["==Project 05 — Social Platforms==","He developed ==two social media platforms==","from scratch — product, backend, and users."] },
+    { lines:["==Project 06 — WhatsApp Chatbot==","A chatbot built for ==university students==,","answering them where they already are:","on WhatsApp."] },
+    { lines:["You have seen what he built, {name}.","Now the interesting part —","how did he get here?","Tap ==JOURNEY== above — it is ready."], beep:true }
+  ]},
+  journey: { label:"JOURNEY", marker:"JOURNEY", messages:[
+    { lines:["It started with a simple question:","why do models know everything,","except what actually matters to you?"] },
+    { lines:["For 1.4 years at ==QuantumX==, Bhargav built AI","with a small team of engineers","and college students.","First, an ==educational AI model== —","trained on Indian education question papers","they collected themselves, using ==SFT==."] },
+    { lines:["For mathematics and coding,","SFT was not enough.","So they built a ==custom RL environment==","and trained with rewards, not just answers."] },
+    { lines:["Then enterprises entered the picture.","They wanted AI, but with one condition:","==trust==.","Their data could not leave their walls."] },
+    { lines:["So the answer became clear:","collect ==real edge-case data==,","give the model ==domain-specific knowledge==","through custom RL environments and SFT,","and deploy it ==on-premise==,","inside the enterprise itself."] },
+    { lines:["Educational AI. Enterprise AI.","On-premise deployment.","That journey is why he now builds","custom RL for open-weight models.","Want to see what he builds with?","Tap ==SKILLS== above — it is ready."], beep:true }
+  ]},
+  skills: { label:"SKILLS", marker:"SKILLS", messages:[
+    { lines:["==AI / Post-training:== GRPO, RLVR, SFT,","custom RL environments, reward design, evals"] },
+    { lines:["==Backend & Systems:== Python, backend APIs,","Docker, Linux, ==AWS=="] },
+    { lines:["==Foundations:== OS, Networks, DBMS,","DSA, System Design","","Almost done, {name}.","If you want to reach him,","tap ==CONTACT== above — it is ready."], beep:true }
+  ]},
+  contact: { label:"CONTACT", marker:"CONTACT", messages:[
+    { lines:["=={name}==, if you want to build with him:","==Email:== bhargavvelpuri@gmail.com","==GitHub:== github.com/Bhargav-Arjun","==Phone:== +91 9490476058"], beep:true },
+    { lines:["Thanks for running this far. 👋","I will disconnect in a few seconds.","But this terminal still listens —","type ==restart== to run me again,","or ==details== for his contact details."] }
+  ]}
+};
+const MISSION_ORDER = ["about","work","journey","skills","contact"];
+
+/* ---------- DOM refs ---------- */
+const terminalWrap = document.getElementById('terminal-wrap');
+const terminal = document.getElementById('terminal');
+const navEl = document.getElementById('nav');
+const missionsEl = document.getElementById('missions');
+const inputRow = document.getElementById('input-row');
+const input = document.getElementById('terminal-input');
+const statusLine = document.getElementById('status-line');
+const statusText = document.getElementById('status-text');
+
+/* ---------- utils ---------- */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const TYPING_DELAY = 550;
+const TYPE_CHAR_DELAY = 72;
+const PAUSE_AFTER_TYPE = 750;
+
+function scrollBottom(){ terminalWrap.scrollTop = terminalWrap.scrollHeight; }
+
+function beep(){
+  try{
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.12);
+  }catch(e){ /* audio unsupported, fail silently */ }
+}
+
+/* ---------- crash flag (sessionStorage: scoped to this tab only) ----------
+   - A manual page refresh while crashed stays crashed (flag persists in this tab).
+   - Opening the link fresh in a new tab always starts clean (empty sessionStorage).
+   - This crash is permanent within a tab — there is no auto-reboot. */
+function getCrashFlag(){
+  try{ return sessionStorage.getItem('titan_crashed') === '1'; }catch(e){ return false; }
+}
+function setCrashFlag(){
+  try{ sessionStorage.setItem('titan_crashed','1'); }catch(e){}
+}
+/* Dev-only reset: open browser console on the deployed site and run titanReset() */
+window.titanReset = function(){
+  try{ sessionStorage.removeItem('titan_crashed'); }catch(e){}
+  location.reload();
+};
+
+function appendLine(text, cls){
+  const d = document.createElement('div');
+  d.className = cls;
+  d.textContent = text;
+  terminal.appendChild(d);
+  scrollBottom();
+  return d;
+}
+
+function appendMarker(text){
+  const d = document.createElement('div');
+  d.className = 'mission-marker';
+  d.textContent = text;
+  terminal.appendChild(d);
+  scrollBottom();
+}
+
+function renderLines(lines){
+  return lines.map(l => l.replace(/\{name\}/g, state.visitorName));
+}
+
+function parseSegments(line){
+  return line.split(/==(.+?)==/g)
+    .map((text,i)=>({ text, white: i % 2 === 1 }))
+    .filter(seg => seg.text.length > 0);
+}
+
+async function renderTitanCard(lines, { instant=false, beepAfter=false, myEpoch } = {}){
+  const card = document.createElement('div');
+  card.className = 'msg-titan' + (instant ? '' : ' fade-in');
+  const who = document.createElement('div');
+  who.className = 'who'; who.textContent = 'TITAN';
+  card.appendChild(who);
+  terminal.appendChild(card);
+  scrollBottom();
+
+  const lineSegs = renderLines(lines).map(parseSegments);
+
+  if(instant){
+    lineSegs.forEach(segs=>{
+      const lineEl = document.createElement('div');
+      lineEl.className = 'line';
+      segs.forEach(seg=>{
+        const span = document.createElement('span');
+        if(seg.white) span.className = 'hl';
+        span.textContent = seg.text;
+        lineEl.appendChild(span);
+      });
+      card.appendChild(lineEl);
+    });
+    scrollBottom();
+    if(beepAfter) beep();
+    return true;
+  }
+
+  for(const segs of lineSegs){
+    const lineText = segs.map(s => s.text).join('');
+    const isNavLine = /is ready\.\s*$/i.test(lineText.trim());
+
+    if(isNavLine){
+      if(myEpoch !== undefined && myEpoch !== state.epoch){ card.remove(); return false; }
+      await wait(950); // extra beat before the navigation line, so it doesn't blend into the rest
+    }
+
+    const lineEl = document.createElement('div');
+    lineEl.className = 'line';
+    card.appendChild(lineEl);
+    const charDelay = isNavLine ? Math.round(TYPE_CHAR_DELAY * 1.7) : TYPE_CHAR_DELAY;
+    for(const seg of segs){
+      const span = document.createElement('span');
+      if(seg.white) span.className = 'hl';
+      lineEl.appendChild(span);
+      const cursor = document.createElement('span');
+      cursor.className = 'type-cursor';
+      for(let c=0; c<seg.text.length; c++){
+        if(myEpoch !== undefined && myEpoch !== state.epoch){ card.remove(); return false; }
+        span.textContent += seg.text[c];
+        if(lineEl.contains(cursor)) lineEl.removeChild(cursor);
+        lineEl.appendChild(cursor);
+        scrollBottom();
+        await wait(charDelay);
+      }
+      if(lineEl.contains(cursor)) lineEl.removeChild(cursor);
+    }
+  }
+  if(beepAfter) beep();
+  return true;
+}
+
+function appendUserCard(text, name, animate){
+  const wrap = document.createElement('div');
+  wrap.className = 'msg-user' + (animate ? ' fade-in' : '');
+  const who = document.createElement('div');
+  who.className = 'who'; who.textContent = (name || 'USER').toUpperCase();
+  wrap.appendChild(who);
+  const p = document.createElement('div');
+  p.className = 'line';
+  p.textContent = text;
+  wrap.appendChild(p);
+  terminal.appendChild(wrap);
+  scrollBottom();
+}
+
+function waitForInput(placeholder){
+  return new Promise(resolve=>{
+    setStatus('', true);
+    input.value = '';
+    input.placeholder = placeholder || '';
+    const onSubmit = (e)=>{
+      if(e.key !== 'Enter') return;
+      const val = input.value.trim();
+      if(!val) return;
+      input.removeEventListener('keydown', onSubmit);
+      input.value = '';
+      input.placeholder = '';
+      setStatus('', false);
+      resolve(val);
+    };
+    input.addEventListener('keydown', onSubmit);
+  });
+}
+
+function setStatus(text, showInput){
+  if(showInput){
+    inputRow.classList.add('visible');
+    statusLine.classList.remove('visible');
+    input.focus();
+  } else {
+    inputRow.classList.remove('visible');
+    statusLine.classList.add('visible');
+    statusText.textContent = text || 'standing by...';
+  }
+}
+
+/* ---------- NAV BUILD ---------- */
+function buildNav(){
+  missionsEl.innerHTML = '';
+  MISSION_ORDER.forEach(key=>{
+    const btn = document.createElement('button');
+    btn.className = 'mission-link';
+    btn.textContent = MISSIONS[key].label;
+    btn.dataset.key = key;
+    btn.disabled = !state.unlocked[key];
+    btn.addEventListener('click', ()=>{ if(state.unlocked[key]) goToMission(key); });
+    missionsEl.appendChild(btn);
+  });
+  updateNavHighlight();
+}
+function updateNavHighlight(){
+  document.querySelectorAll('.mission-link').forEach(btn=>{
+    const key = btn.dataset.key;
+    btn.classList.toggle('active', key === state.currentMission);
+    const total = MISSIONS[key].messages.length;
+    const done = state.missionState[key].index >= total;
+    btn.classList.toggle('done', done && key !== state.currentMission);
+    btn.disabled = !state.unlocked[key];
+  });
+}
+function clearReadyPulse(){
+  document.querySelectorAll('.mission-link.ready').forEach(b=>b.classList.remove('ready'));
+}
+function markReady(key){
+  document.querySelectorAll('.mission-link').forEach(b=>{
+    b.classList.toggle('ready', b.dataset.key === key);
+  });
+}
+
+/* ---------- MISSION PLAYBACK (resumable, non-blocking, cancellable) ---------- */
+async function goToMission(key){
+  if(!state.unlocked[key]) return;
+  state.currentMission = key;
+  state.epoch += 1;
+  const myEpoch = state.epoch;
+  clearReadyPulse();
+  updateNavHighlight();
+  setStatus('loading...', false);
+
+  const ms = state.missionState[key];
+  const mission = MISSIONS[key];
+  const wasIncomplete = ms.index < mission.messages.length;
+
+  if(state.visitorName !== "Visitor" && !navEl.classList.contains('visible')){
+    navEl.classList.add('visible');
+    buildNav();
+  }
+
+  if(!ms.started && mission.marker){
+    appendMarker(mission.marker);
+  }
+  ms.started = true;
+
+  for(let i=0; i<ms.index; i++){
+    const m = mission.messages[i];
+    if(m.type === 'input'){
+      appendUserCard(state.visitorName, state.visitorName, false);
+    } else {
+      await renderTitanCard(m.lines, { instant:true, beepAfter:false });
+    }
+  }
+  scrollBottom();
+
+  for(let i=ms.index; i<mission.messages.length; i++){
+    if(myEpoch !== state.epoch) return;
+    const m = mission.messages[i];
+
+    if(m.type === 'input'){
+      const val = await waitForInput(m.placeholder);
+      if(myEpoch !== state.epoch) return;
+      if(m.storeAs === 'name') state.visitorName = val;
+      appendUserCard(val, val, true);
+      if(!navEl.classList.contains('visible')){
+        navEl.classList.add('visible');
+        buildNav();
+      }
+      ms.index = i + 1;
+      updateNavHighlight();
+    } else {
+      setStatus('titan is typing...', false);
+      await wait(TYPING_DELAY);
+      if(myEpoch !== state.epoch) return;
+      const completed = await renderTitanCard(m.lines, { instant:false, beepAfter:m.beep, myEpoch });
+      if(!completed) return;
+      ms.index = i + 1;
+      updateNavHighlight();
+      setStatus('', false);
+      await wait(PAUSE_AFTER_TYPE);
+      if(myEpoch !== state.epoch) return;
+    }
+  }
+
+  if(myEpoch !== state.epoch) return;
+  if(!wasIncomplete){ setStatus('standing by...', false); return; }
+
+  const nextIdx = MISSION_ORDER.indexOf(key) + 1;
+
+  if(key === 'contact'){
+    // last card already delivered the sign-off — now the 5s pause, then blank + crash
+    setStatus('', false);
+    await wait(5000);
+    if(myEpoch !== state.epoch) return;
+    triggerCrash();
+    return;
+  }
+
+  if(nextIdx < MISSION_ORDER.length){
+    const nextKey = MISSION_ORDER[nextIdx];
+    // the section's own last card already announced "<Next> is ready." — just unlock it
+    await wait(500);
+    if(myEpoch !== state.epoch) return;
+    state.unlocked[nextKey] = true;
+    updateNavHighlight();
+    markReady(nextKey);
+    setStatus(MISSIONS[nextKey].label + ' is ready — click it above', false);
+  } else {
+    setStatus('standing by...', false);
+  }
+}
+
+/* ---------- CRASH SEQUENCE ----------
+   Screen goes fully blank first (no header, no cards, nothing),
+   then the crash text appears instantly — no typing effect.
+   Persists across refresh in this tab; only a fresh tab clears it. */
+function triggerCrash(){
+  navEl.classList.remove('visible');
+  navEl.style.display = 'none';
+  statusLine.classList.remove('visible');
+  terminal.innerHTML = '';
+  const crashLines = ["> disconnect titan.exe","","Saving conversation...","Closing connection...","","Session closed.","Titan has gone offline.","","This terminal still listens.","Type restart to run it again.","Type details for Bhargav's contact details."];
+  crashLines.forEach(line=>{
+    if(line === ""){ const sp=document.createElement('div'); sp.style.height='10px'; terminal.appendChild(sp); return; }
+    appendLine(line,'boot-line');
+  });
+  scrollBottom(); setCrashFlag(); listenForCommand();
+}
+function listenForCommand(){
+  inputRow.classList.add('visible'); input.value='';
+  input.placeholder='type restart or details...'; input.focus();
+  const onSubmit=(e)=>{
+    if(e.key!=='Enter') return;
+    const val=input.value.trim().toLowerCase(); if(!val) return;
+    input.value=''; appendLine('> '+val,'boot-line');
+    if(val==='restart'){ input.removeEventListener('keydown',onSubmit); try{sessionStorage.removeItem('titan_crashed');}catch(err){} location.reload(); }
+    else if(val==='details'){
+      ["","Name: Bhargav","Email: bhargavvelpuri@gmail.com","GitHub: github.com/Bhargav-Arjun","Phone: +91 9490476058","","Type restart to run it again."].forEach(line=>{
+        if(line===""){const sp=document.createElement('div');sp.style.height='10px';terminal.appendChild(sp);}
+        else appendLine(line,'boot-line');
+      }); scrollBottom();
+    } else { appendLine('Unknown command. Try: restart / details','boot-line'); scrollBottom(); }
+  };
+  input.addEventListener('keydown',onSubmit);
+}
+
+/* ---------- BOOT SEQUENCE ---------- */
+async function runBoot(){
+  const myEpoch = state.epoch;
+  navEl.classList.remove('visible');
+  setStatus('booting...', false);
+
+  const bootLines = [
+    "> boot titan.exe",
+    "",
+    "Initializing Titan...",
+    "Loading Memory...",
+    "Loading Bhargav Profile...",
+    "Connecting...",
+    "",
+    "System Ready."
+  ];
+  for(const line of bootLines){
+    if(myEpoch !== state.epoch) return;
+    if(line === ""){ await wait(250); continue; }
+    appendLine(line, 'boot-line');
+    await wait(350);
+  }
+
+  await wait(500);
+  if(myEpoch !== state.epoch) return;
+  goToMission('about');
+}
+
+/* ---------- entry point ---------- */
+if(getCrashFlag()){
+  triggerCrash();
+} else {
+  runBoot();
+}
+</script>
+</body>
+</html>
